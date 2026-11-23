@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   test:
-    uses: ./.github/workflows/smoke-run.yml
+    uses: ./.github/workflows/checks.yml
 
   release:
     needs: test

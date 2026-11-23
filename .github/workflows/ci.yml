@@ -1,4 +1,4 @@
-name: Smoke test
+name: CI
 
 on:
   push:
@@ -9,5 +9,5 @@ on:
   workflow_dispatch:
 
 jobs:
-  smoke:
-    uses: ./.github/workflows/smoke-run.yml
+  test:
+    uses: ./.github/workflows/checks.yml

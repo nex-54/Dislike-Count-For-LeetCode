@@ -2,7 +2,13 @@
 // script, build.sh ships it to the stores, eslint.config.mjs lints it with
 // browser globals -- and missing one fails quietly. This checks they agree.
 // Offline: no browser, no network, unlike the rest of the suite.
-import { readdirSync, readFileSync, existsSync } from 'fs';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+    copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
+    readdirSync, rmSync, unlinkSync, writeFileSync
+} from 'fs';
+import { tmpdir } from 'os';
 import { resolve, join } from 'path';
 import eslintConfig from '../eslint.config.mjs';
 
@@ -49,13 +55,36 @@ function htmlRefs(file) {
 }
 
 function buildFiles() {
-    const line = read('build.sh').split('\n').find((l) => l.trimStart().startsWith('zip '));
-    if (!line) {
-        throw new Error('no zip command found in build.sh');
+    const root = mkdtempSync(join(tmpdir(), 'lcd-files-'));
+    try {
+        const archive = join(root, 'extension.zip');
+        writeFileSync(archive, execFileSync(join(ROOT, 'build.sh'), ['--stdout']));
+        const files = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' });
+        checkFailedBuild(root, archive);
+        return new Set(files.trimEnd().split('\n'));
+    } finally {
+        rmSync(root, { recursive: true, force: true });
     }
-    // Drop the command, its flags and the "$out" archive name.
-    return new Set(line.trim().split(/\s+/).slice(1)
-        .filter((arg) => !arg.startsWith('-') && !arg.includes('$')));
+}
+
+// Exercise failure cases on a disposable copy of the packaged files.
+function checkFailedBuild(root, archive) {
+    const pkg = join(root, 'package');
+    execFileSync('unzip', ['-q', archive, '-d', pkg]);
+    copyFileSync(join(ROOT, 'build.sh'), join(pkg, 'build.sh'));
+    const build = () => execFileSync('sh', ['package/build.sh'], { cwd: root, stdio: 'pipe' });
+
+    build();
+    const { version } = JSON.parse(read('manifest.json'));
+    const output = join(pkg, `dislike-count-for-leetcode-${version}.zip`);
+    const previous = readFileSync(output);
+    const source = join(pkg, 'content.js');
+    for (const change of [unlinkSync, mkdirSync]) {
+        change(source);
+        assert.throws(build, { status: 1 });
+        assert.deepEqual(readFileSync(output), previous, 'failed build changed the previous ZIP');
+    }
+    console.log('ok - failed builds preserve the previous ZIP');
 }
 
 function globToRegExp(glob) {

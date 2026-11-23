@@ -70,9 +70,13 @@ The `version` field in `manifest.json` is the single source of truth. Bumping it
 everything else.
 
 1. Update the `version` field in `manifest.json` and push the change to `main`.
-2. The `release` workflow runs the smoke test, then — only if it passes — reads the new
-   version, builds `dislike-count-for-leetcode-<version>.zip` via `./build.sh`, and creates
-   the `v<version>` tag and a GitHub release with that zip attached.
+2. The `release` workflow runs lint, file-list and Firefox package checks, the offline icon
+   test, and the live smoke test. If Cloudflare challenges are the only smoke test failures
+   left after retries, the test logs a warning and skips the affected pages. Any other
+   check failure blocks the release.
+   Once the checks succeed, the workflow reads the new version, builds
+   `dislike-count-for-leetcode-<version>.zip` via `./build.sh`, and creates the `v<version>`
+   tag and a GitHub release with that zip attached.
 3. Download the zip from the release and upload it to the Chrome Web Store, Firefox Add-ons
    (AMO), and Edge Add-ons.
 
@@ -85,6 +89,9 @@ tag.
 ./build.sh
 ```
 
+This writes `dislike-count-for-leetcode-<version>.zip` to the repository root.
+The tests use `./build.sh --stdout` to read the ZIP without replacing a local build.
+
 ### Tests
 
 Playwright tests load the extension against live leetcode.com pages: a smoke test that each page type
@@ -92,12 +99,28 @@ Playwright tests load the extension against live leetcode.com pages: a smoke tes
 between them by clicking the Editorial/Solutions tabs and a solution post, verifying the count updates
 correctly across in-app (SPA) navigation without a page reload, and a comments test that
 enables the opt-in comment counts through the popup and checks that editorial and discuss post
-comments show them. CI (and the release gate) runs only the smoke test; the other tests run locally
-via `./test.sh`, which runs ESLint first.
+comments show them. An offline icon test checks toolbar state across navigation, reloads,
+tab switches, and back/forward cache restores.
+
+The file-list and Firefox checks use `zip` and `unzip` to build and inspect the package.
+CI (and the release gate) runs ESLint, file-list checks, Firefox package lint, the offline
+icon test, and the live smoke test. The integration and comments suites run only locally,
+via `./test.sh`, which runs both linters before the full test suite.
 
 ```sh
 ./test.sh
 ```
+
+To run Firefox package lint alone after `npm ci`:
+
+```sh
+npm run lint:firefox
+```
+
+This runs Mozilla's `addons-linter` on the built ZIP without launching Firefox. The check
+verifies that the packaged manifest lists `background.js` in `background.scripts` because
+Firefox ignores `background.service_worker`. Only the warning about that ignored key is
+allowed. All other errors, warnings and notices fail the check.
 
 ## Screenshots
 

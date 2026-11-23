@@ -15,7 +15,7 @@ This Manifest V3 extension restores LeetCode dislike counts on problem, editoria
 - `manifest.json` registers `content.js` (isolated-world counts) and `inject.js` (MAIN-world comment tagging).
 - `active.js` reports leetcode.com tabs to `background.js`, which swaps the default gray toolbar icon (`icons/*-gray.png`) for the colored one on that tab.
 - `popup.html` loads `popup.js` for the opt-in comment toggle.
-- `test/` contains the offline `files.js` check and Playwright suites; `.github/workflows/` contains CI/releases.
+- `test/` contains the offline `files.js` check, the Firefox package lint (`firefox.sh`, `firefox-report.js`), and Playwright suites; `.github/workflows/` contains CI/releases.
 - `icons/`, `promo/`, and `screenshots/` contain assets.
 - `notes-local/` holds git-ignored working notes, such as dated review write-ups named `YYYY-MM-DD_<topic>-<agent>.md`; it is never committed or shipped.
 
@@ -24,8 +24,9 @@ This Manifest V3 extension restores LeetCode dislike counts on problem, editoria
 ```sh
 npm ci                            # root tooling; required by lint and test:files
 npm run lint                      # ESLint
+npm run lint:firefox              # Firefox manifest/source lint on packaged files
 npm --prefix test run test:files  # file-list check; no browser or network
-./test.sh                         # lint + full suite; installs missing dependencies and Chromium
+./test.sh                         # both linters + full suite; installs missing dependencies and Chromium
 ./build.sh                        # package dislike-count-for-leetcode-<version>.zip
 ```
 
