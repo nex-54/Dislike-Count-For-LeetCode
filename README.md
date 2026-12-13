@@ -135,3 +135,7 @@ allowed. All other errors, warnings and notices fail the check.
 ### Solutions
 
 ![Dislike count on a community solution post](screenshots/screenshot-3-solutions.png)
+
+### Comments
+
+![Dislike count on a community solution post](screenshots/screenshot-4-comments.png)
