@@ -30,12 +30,14 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Build zip
+      - name: Build Chrome/Firefox and Edge packages
         if: steps.check.outputs.exists != 'true'
-        run: ./build.sh
+        run: |
+          ./build.sh
+          ./build.sh --edge
       # --target pins the tag to the commit that was tested and zipped. Without it
       # gh tags whatever main is by then, which may have moved on since the push.
-      - name: Create release with zip
+      - name: Create release with both packages
         if: steps.check.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}

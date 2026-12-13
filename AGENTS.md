@@ -30,7 +30,8 @@ npm --prefix test run test:files          # offline file-list check
 npm --prefix test ci                      # install dependencies in test/node_modules
 npm --prefix test run test:smoke-retries  # offline smoke test retry checks
 ./test.sh                                 # run both linters and the full suite, installing missing dependencies and Chromium
-./build.sh                                # package dislike-count-for-leetcode-<version>.zip
+./build.sh                                # Chrome and Firefox (dislike-count-for-leetcode-<version>.zip)
+./build.sh --edge                         # Edge Add-ons (dislike-count-for-leetcode-<version>-edge.zip)
 ```
 
 Both offline checks run without a browser or network access. `test:files` needs only the root dependencies. `test:smoke-retries` needs `test/node_modules` because `test/helpers.js` imports Playwright.

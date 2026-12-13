@@ -12,14 +12,15 @@ package() {
 	zip -qX -MM - "$@"
 }
 
-if [ "$#" -eq 1 ] && [ "$1" = --stdout ]; then
-	package
-	exit
-fi
-[ "$#" -eq 0 ] || { echo "usage: build.sh [--stdout]" >&2; exit 1; }
+case "$#:${1-}" in
+	0:) suffix= ;;
+	1:--edge) suffix=-edge ;;
+	1:--stdout) package; exit ;;
+	*) echo "usage: build.sh [--edge | --stdout]" >&2; exit 1 ;;
+esac
 
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
-out="dislike-count-for-leetcode-$version.zip"
+out="dislike-count-for-leetcode-$version$suffix.zip"
 if [ -L "$out" ] || { [ -e "$out" ] && [ ! -f "$out" ]; }; then
 	echo "build.sh: not a regular file: $out" >&2
 	exit 1
@@ -30,5 +31,15 @@ work_dir=$(mktemp -d ./.build.XXXXXXXX)
 trap 'rm -rf "$work_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 package > "$work_dir/extension.zip"
+if [ "$suffix" = -edge ]; then
+	# Edge Add-ons rejects Firefox's background.scripts in Manifest V3.
+	node -e '
+		const manifest = require("./manifest.json");
+		delete manifest.background.scripts;
+		delete manifest.browser_specific_settings;
+		console.log(JSON.stringify(manifest, null, 4));
+	' > "$work_dir/manifest.json"
+	(cd "$work_dir" && zip -qX -MM extension.zip manifest.json)
+fi
 mv -f "$work_dir/extension.zip" "$out"
 echo "built $out"

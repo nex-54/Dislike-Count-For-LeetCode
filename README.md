@@ -74,11 +74,14 @@ everything else.
    for toolbar icons and smoke test retries, and the live smoke test. A page passes as
    soon as any attempt succeeds. If Cloudflare blocks every attempt for a page, the smoke
    test logs a warning and skips it. Any other unresolved failure blocks the release.
-   Once the checks succeed, the workflow reads the new version, builds
-   `dislike-count-for-leetcode-<version>.zip` via `./build.sh`, and creates the `v<version>`
-   tag and a GitHub release with that zip attached.
-3. Download the zip from the release and upload it to the Chrome Web Store, Firefox Add-ons
-   (AMO), and Edge Add-ons.
+   Once the checks succeed, the workflow reads the new version, builds both packages,
+   and creates the `v<version>` tag and a GitHub release with both ZIPs attached.
+3. Download the ZIPs from the release and upload each one to the matching stores.
+
+   | Store | Package |
+   | --- | --- |
+   | Chrome Web Store and Firefox Add-ons (AMO) | `dislike-count-for-leetcode-<version>.zip` |
+   | Edge Add-ons | `dislike-count-for-leetcode-<version>-edge.zip` |
 
 The workflow only runs when the version in `manifest.json` changes and skips versions that already have a
 tag.
@@ -86,11 +89,16 @@ tag.
 ### Local builds
 
 ```sh
-./build.sh
+./build.sh         # Chrome and Firefox
+./build.sh --edge  # Edge Add-ons (requires Node.js)
 ```
 
-This writes `dislike-count-for-leetcode-<version>.zip` to the repository root.
-The tests use `./build.sh --stdout` to read the ZIP without replacing a local build.
+Each command writes its ZIP to the repository root. Edge Add-ons rejects
+`background.scripts` in Manifest V3, while Firefox needs it. The Edge build keeps
+`background.service_worker` and removes `background.scripts` and the Firefox-specific
+settings from the packaged manifest. The source manifest stays unchanged.
+
+The tests use `./build.sh --stdout` to read the Chrome/Firefox ZIP without replacing a local build.
 
 ### Tests
 

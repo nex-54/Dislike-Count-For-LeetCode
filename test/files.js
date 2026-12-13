@@ -54,37 +54,57 @@ function htmlRefs(file) {
         .filter((path) => !/^(https?:)?\/\//.test(path));
 }
 
+function archiveFiles(archive) {
+    const files = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' });
+    return files.trimEnd().split('\n').sort();
+}
+
 function buildFiles() {
     const root = mkdtempSync(join(tmpdir(), 'lcd-files-'));
     try {
         const archive = join(root, 'extension.zip');
         writeFileSync(archive, execFileSync(join(ROOT, 'build.sh'), ['--stdout']));
-        const files = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' });
-        checkFailedBuild(root, archive);
-        return new Set(files.trimEnd().split('\n'));
+        const files = archiveFiles(archive);
+        checkLocalBuilds(root, archive, files);
+        return new Set(files);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
 }
 
-// Exercise failure cases on a disposable copy of the packaged files.
-function checkFailedBuild(root, archive) {
+// Build both store packages without touching any local release ZIPs.
+function checkLocalBuilds(root, archive, files) {
     const pkg = join(root, 'package');
     execFileSync('unzip', ['-q', archive, '-d', pkg]);
     copyFileSync(join(ROOT, 'build.sh'), join(pkg, 'build.sh'));
-    const build = () => execFileSync('sh', ['package/build.sh'], { cwd: root, stdio: 'pipe' });
+    const build = (...args) => execFileSync('sh', ['package/build.sh', ...args], { cwd: root, stdio: 'pipe' });
+    const manifest = JSON.parse(read('manifest.json'));
+    const base = join(pkg, `dislike-count-for-leetcode-${manifest.version}`);
+    const output = `${base}.zip`;
+    const edge = `${base}-edge.zip`;
 
     build();
-    const { version } = JSON.parse(read('manifest.json'));
-    const output = join(pkg, `dislike-count-for-leetcode-${version}.zip`);
     const previous = readFileSync(output);
+    build('--edge');
+    const previousEdge = readFileSync(edge);
+    const packagedManifest = (file) => JSON.parse(execFileSync('unzip', ['-p', file, 'manifest.json']));
+    assert.deepEqual(archiveFiles(edge), files);
+    assert.deepEqual(packagedManifest(output), manifest);
+    assert.deepEqual(JSON.parse(readFileSync(join(pkg, 'manifest.json'))), manifest);
+    const expectedEdge = { ...manifest, background: { service_worker: 'background.js' } };
+    delete expectedEdge.browser_specific_settings;
+    assert.deepEqual(packagedManifest(edge), expectedEdge);
+    console.log('ok - only the Edge package omits Firefox settings and background.scripts');
+
     const source = join(pkg, 'content.js');
     for (const change of [unlinkSync, mkdirSync]) {
         change(source);
         assert.throws(build, { status: 1 });
+        assert.throws(() => build('--edge'), { status: 1 });
         assert.deepEqual(readFileSync(output), previous, 'failed build changed the previous ZIP');
+        assert.deepEqual(readFileSync(edge), previousEdge, 'failed build changed the previous Edge ZIP');
     }
-    console.log('ok - failed builds preserve the previous ZIP');
+    console.log('ok - failed builds preserve the previous ZIPs');
 }
 
 function globToRegExp(glob) {
