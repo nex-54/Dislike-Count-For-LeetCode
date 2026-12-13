@@ -70,10 +70,10 @@ The `version` field in `manifest.json` is the single source of truth. Bumping it
 everything else.
 
 1. Update the `version` field in `manifest.json` and push the change to `main`.
-2. The `release` workflow runs lint, file-list and Firefox package checks, the offline icon
-   test, and the live smoke test. If Cloudflare challenges are the only smoke test failures
-   left after retries, the test logs a warning and skips the affected pages. Any other
-   check failure blocks the release.
+2. The `release` workflow runs lint, file-list and Firefox package checks, offline tests
+   for toolbar icons and smoke test retries, and the live smoke test. A page passes as
+   soon as any attempt succeeds. If Cloudflare blocks every attempt for a page, the smoke
+   test logs a warning and skips it. Any other unresolved failure blocks the release.
    Once the checks succeed, the workflow reads the new version, builds
    `dislike-count-for-leetcode-<version>.zip` via `./build.sh`, and creates the `v<version>`
    tag and a GitHub release with that zip attached.
@@ -103,9 +103,9 @@ comments show them. An offline icon test checks toolbar state across navigation,
 tab switches, and back/forward cache restores.
 
 The file-list and Firefox checks use `zip` and `unzip` to build and inspect the package.
-CI (and the release gate) runs ESLint, file-list checks, Firefox package lint, the offline
-icon test, and the live smoke test. The integration and comments suites run only locally,
-via `./test.sh`, which runs both linters before the full test suite.
+CI (and the release gate) runs ESLint, file-list checks, Firefox package lint, offline tests
+for toolbar icons and smoke test retries, and the live smoke test. The integration and
+comments suites run only locally via `./test.sh`, which runs both linters before the full suite.
 
 ```sh
 ./test.sh

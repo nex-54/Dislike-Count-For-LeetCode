@@ -38,7 +38,7 @@ export async function withExtensionContext(tmpPrefix, fn, { ignoreDefaultArgs } 
         ]
     });
     try {
-        await fn(context);
+        return await fn(context);
     } finally {
         await context.close();
         rmSync(userDataDir, { recursive: true, force: true });
@@ -61,6 +61,33 @@ export async function retryFlow(fn, label = '') {
         }
     }
     throw lastErr;
+}
+
+// Each page stands alone. A success clears all previous failures for that
+// page, but a later challenge must never hide a failed count check.
+export async function retrySmokeTargets(targets, check, { wait = delay, logger = console } = {}) {
+    let pending = targets.map((target) => ({ target, blockedOnly: true }));
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && pending.length > 0; attempt++) {
+        if (attempt > 1) {
+            logger.log(`retrying ${pending.length} failed target(s) (attempt ${attempt}/${MAX_ATTEMPTS})...`);
+            await wait(RETRY_DELAY_MS);
+        }
+        const failed = [];
+        for (const { target, blockedOnly } of pending) {
+            try {
+                await check(target);
+            } catch (err) {
+                failed.push({ target, blockedOnly: blockedOnly && err instanceof CloudflareBlockError });
+                logger.error(`FAIL - ${target.name} (${target.url}): ${err.message}`);
+            }
+        }
+        pending = failed;
+    }
+    const failures = pending.filter(({ blockedOnly }) => !blockedOnly);
+    if (failures.length > 0) {
+        throw new Error(`smoke test failed: ${failures.map(({ target }) => target.name).join(', ')}`);
+    }
+    return pending.map(({ target }) => target.name);
 }
 
 // Wait for an element injected by the extension, distinguishing a Cloudflare

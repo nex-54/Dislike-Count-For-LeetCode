@@ -15,20 +15,25 @@ This Manifest V3 extension restores LeetCode dislike counts on problem, editoria
 - `manifest.json` registers `content.js` (isolated-world counts) and `inject.js` (MAIN-world comment tagging).
 - `active.js` reports leetcode.com tabs to `background.js`, which swaps the default gray toolbar icon (`icons/*-gray.png`) for the colored one on that tab.
 - `popup.html` loads `popup.js` for the opt-in comment toggle.
-- `test/` contains the offline `files.js` check, the Firefox package lint (`firefox.sh`, `firefox-report.js`), and Playwright suites; `.github/workflows/` contains CI/releases.
+- `test/` contains offline checks for packaged files (`files.js`) and smoke test retries (`smoke-retries.js`), Firefox package lint (`firefox.sh`, `firefox-report.js`), and Playwright browser suites.
+- `.github/workflows/` contains CI and release workflows.
 - `icons/`, `promo/`, and `screenshots/` contain assets.
 - `notes-local/` holds git-ignored working notes, such as dated review write-ups named `YYYY-MM-DD_<topic>-<agent>.md`; it is never committed or shipped.
 
 ## Development Commands
 
 ```sh
-npm ci                            # root tooling; required by lint and test:files
-npm run lint                      # ESLint
-npm run lint:firefox              # Firefox manifest/source lint on packaged files
-npm --prefix test run test:files  # file-list check; no browser or network
-./test.sh                         # both linters + full suite; installs missing dependencies and Chromium
-./build.sh                        # package dislike-count-for-leetcode-<version>.zip
+npm ci                                    # root dependencies for lint, lint:firefox, and test:files
+npm run lint                              # ESLint
+npm run lint:firefox                      # Firefox manifest/source lint on packaged files
+npm --prefix test run test:files          # offline file-list check
+npm --prefix test ci                      # install dependencies in test/node_modules
+npm --prefix test run test:smoke-retries  # offline smoke test retry checks
+./test.sh                                 # run both linters and the full suite, installing missing dependencies and Chromium
+./build.sh                                # package dislike-count-for-leetcode-<version>.zip
 ```
+
+Both offline checks run without a browser or network access. `test:files` needs only the root dependencies. `test:smoke-retries` needs `test/node_modules` because `test/helpers.js` imports Playwright.
 
 For a single browser suite, run `npm ci` and `npx playwright install chromium` inside `test/`, then `npm run test:<suite>`: `icon`, `smoke`, `integration`, or `comments`.
 

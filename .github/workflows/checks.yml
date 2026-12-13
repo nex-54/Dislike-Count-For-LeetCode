@@ -27,6 +27,8 @@ jobs:
         run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Check smoke test retries offline
+        run: npm run test:smoke-retries
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run offline icon test
