@@ -38,6 +38,10 @@ Both offline checks run without a browser or network access. `test:files` needs 
 
 For a single browser suite, run `npm ci` and `npx playwright install chromium` inside `test/`, then `npm run test:<suite>`: `icon`, `smoke`, `integration`, or `comments`.
 
+## Coding Style
+
+In extension scripts, guard property access with optional chaining (`currentPage?.key`, not `currentPage && currentPage.key`), keeping `&&` only where `?.` would change behavior, such as a loop that must stop at `null`.
+
 ## Testing Guidelines
 
 Add `test/<feature>.js` using `test/helpers.js`; wire both `test:<feature>` and `test` in `test/package.json`. Run lint and focused checks while iterating; run `./test.sh` before pushing or opening a PR.
