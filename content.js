@@ -289,9 +289,31 @@ function retryDelayMs(attempt) {
 }
 
 let refreshToken = 0;
+function invalidatePage() {
+    currentPage = null;
+    refreshToken++;
+}
+
+function checkRefreshPage(page, token) {
+    if (token !== refreshToken || currentPage?.key !== page.key) {
+        return false;
+    }
+    // A history change can precede the next animation frame or happen without
+    // a DOM mutation. Recheck the URL before sending a request or using its result.
+    if (getPage()?.key !== page.key) {
+        invalidatePage();
+        queueUpdate();
+        return false;
+    }
+    return true;
+}
+
 async function refreshCounts(page, attempt = 0, token = ++refreshToken) {
+    if (!checkRefreshPage(page, token)) {
+        return;
+    }
     const counts = await PAGE_TYPES[page.type].fetchCounts(page);
-    if (token !== refreshToken || !currentPage || currentPage.key !== page.key) {
+    if (!checkRefreshPage(page, token)) {
         return;
     }
     if (counts === NO_COUNT) {
@@ -301,11 +323,7 @@ async function refreshCounts(page, attempt = 0, token = ++refreshToken) {
         if (attempt >= FETCH_RETRY_MS.length) {
             return;
         }
-        setTimeout(() => {
-            if (token === refreshToken) {
-                refreshCounts(page, attempt + 1, token);
-            }
-        }, retryDelayMs(attempt));
+        setTimeout(() => refreshCounts(page, attempt + 1, token), retryDelayMs(attempt));
         return;
     }
     currentCounts = counts;
@@ -566,6 +584,9 @@ function scheduleVoteRefetch() {
 async function update() {
     const page = getPage();
     if (!page) {
+        if (currentPage) {
+            invalidatePage();
+        }
         return;
     }
     const pageChanged = !currentPage || page.key !== currentPage.key;
