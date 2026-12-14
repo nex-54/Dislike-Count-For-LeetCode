@@ -9,7 +9,7 @@ const ACTIVE_ICON = {
 };
 
 chrome.runtime.onMessage.addListener((message, sender) => {
-    if (!message || message.type !== 'lcd-active' || !sender.tab) {
+    if (message?.type !== 'lcd-active' || !sender.tab) {
         return;
     }
     chrome.action.setIcon({ tabId: sender.tab.id, path: ACTIVE_ICON }).catch((err) => {

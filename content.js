@@ -74,7 +74,7 @@ async function fetchGraphql(body) {
             return null;
         }
         const payload = await response.json();
-        return payload && payload.data ? payload : null;
+        return payload?.data ? payload : null;
     } catch (err) {
         console.debug('[Dislike-Count-For-LeetCode] fetch failed:', err);
         return null;
@@ -191,9 +191,9 @@ function fetchDiscussCounts(topicId) {
 function findVoteButtons(pageType) {
     for (const icon of document.querySelectorAll(pageType.upIcon)) {
         const upButton = icon.closest('button');
-        if (!upButton || !upButton.checkVisibility()) continue;
+        if (!upButton?.checkVisibility()) continue;
         const downIcon = upButton.parentElement.querySelector(pageType.downIcon);
-        const downButton = downIcon && downIcon.closest('button');
+        const downButton = downIcon?.closest('button');
         if (downButton && downButton !== upButton) {
             return { upButton, downButton };
         }
@@ -261,7 +261,7 @@ function applyCounts() {
     const pageType = PAGE_TYPES[currentPage.type];
     // Avoid a full DOM scan on every mutation (e.g. every keystroke in the
     // code editor) when the buttons we already found are still valid.
-    let buttons = cachedButtons && cachedButtons.pageKey === currentPage.key ? cachedButtons : null;
+    let buttons = cachedButtons?.pageKey === currentPage.key ? cachedButtons : null;
     if (buttons && (!buttons.upButton.isConnected || !buttons.upButton.checkVisibility())) {
         buttons = null;
     }
@@ -373,7 +373,7 @@ const COMMENT_QUERIES = {
                 }
             }
         `,
-        extract: (data) => data.topicComments && data.topicComments.data
+        extract: (data) => data.topicComments?.data
     },
     commentReplies: {
         query: `
@@ -391,8 +391,7 @@ const COMMENT_QUERIES = {
                 }
             }
         `,
-        extract: (data) => data.commentReplyConnection && data.commentReplyConnection.edges
-            && data.commentReplyConnection.edges.map((edge) => edge.node)
+        extract: (data) => data.commentReplyConnection?.edges?.map((edge) => edge.node)
     }
 };
 
@@ -417,8 +416,8 @@ function fetchCommentDislikes(queryKeyJson) {
         }
         const counts = new Map();
         for (const comment of comments) {
-            const post = comment && comment.post;
-            if (post && typeof post.voteUpCount === 'number' && typeof post.voteCount === 'number') {
+            const post = comment?.post;
+            if (typeof post?.voteUpCount === 'number' && typeof post.voteCount === 'number') {
                 counts.set(Number(comment.id), post.voteUpCount - post.voteCount);
             }
         }
@@ -520,7 +519,7 @@ function isCommentVoteClick(row, target) {
     for (const selector of ['svg.fa-up', 'svg.fa-down']) {
         const icon = row.querySelector(selector);
         const group = icon && findRowChildContaining(row, icon);
-        if (group && group.contains(target)) {
+        if (group?.contains(target)) {
             return true;
         }
     }
@@ -572,7 +571,7 @@ function scheduleVoteRefetch() {
     }
     clearTimeout(voteRefetchTimer);
     voteRefetchTimer = setTimeout(() => {
-        if (currentPage && currentPage.key === page.key) {
+        if (currentPage?.key === page.key) {
             refreshCounts(page);
         }
     }, VOTE_SETTLE_MS);
@@ -586,7 +585,7 @@ async function update() {
         }
         return;
     }
-    const pageChanged = !currentPage || page.key !== currentPage.key;
+    const pageChanged = currentPage?.key !== page.key;
     if (pageChanged) {
         currentPage = page;
         currentCounts = null;

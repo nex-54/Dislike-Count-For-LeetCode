@@ -11,8 +11,8 @@
             }
         }
         for (let hop = 0; fiber && hop < MAX_FIBER_HOPS; hop++, fiber = fiber.return) {
-            const comment = fiber.memoizedProps && fiber.memoizedProps.comment;
-            if (comment && comment.id != null && Array.isArray(comment.queryKey)) {
+            const comment = fiber.memoizedProps?.comment;
+            if (comment?.id != null && Array.isArray(comment.queryKey)) {
                 return { id: comment.id, queryKey: comment.queryKey };
             }
         }
