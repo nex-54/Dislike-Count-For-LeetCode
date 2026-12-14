@@ -110,7 +110,6 @@ async function fetchProblemCounts(slug) {
     const query = `
         query questionData($titleSlug: String!) {
             question(titleSlug: $titleSlug) {
-                likes
                 dislikes
             }
         }
@@ -123,7 +122,7 @@ async function fetchProblemCounts(slug) {
     if (!question || question === NO_COUNT) {
         return question;
     }
-    return checkedCounts({ likes: question.likes, dislikes: question.dislikes });
+    return checkedCounts({ dislikes: question.dislikes });
 }
 
 function reactionsToCounts(article) {
@@ -133,11 +132,9 @@ function reactionsToCounts(article) {
     if (!Array.isArray(article.reactions)) {
         return NO_COUNT;
     }
-    const counts = { likes: 0, dislikes: 0 };
+    const counts = { dislikes: 0 };
     for (const { reactionType, count } of article.reactions) {
-        if (reactionType === 'UPVOTE') {
-            counts.likes = count;
-        } else if (reactionType === 'THUMBS_DOWN') {
+        if (reactionType === 'THUMBS_DOWN') {
             counts.dislikes = count;
         }
     }
