@@ -8,7 +8,7 @@ A browser extension for Chrome, Firefox, and Edge that restores the hidden disli
 
 ## How it works
 
-The extension fetches dislike counts from LeetCode's own public GraphQL API using the problem slug from the URL, and injects the count into the dislike button.
+The extension fetches dislike counts from LeetCode's own public GraphQL API, using the problem slug or post ID from the URL, and injects the count into the dislike button.
 Supported pages: problem, editorial, solution, discuss post
 
 Comments (and their replies) on those pages can get dislike counts too: a small script in the page's
