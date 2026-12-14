@@ -527,6 +527,7 @@ function isCommentVoteClick(row, target) {
     return false;
 }
 
+const VOTE_SETTLE_MS = 1500;
 const watchedCommentRows = new WeakSet();
 function watchCommentVotes(row) {
     if (watchedCommentRows.has(row)) {
@@ -553,7 +554,6 @@ function watchCommentVotes(row) {
     });
 }
 
-const VOTE_SETTLE_MS = 1500;
 const watchedButtons = new WeakSet();
 let voteRefetchTimer = null;
 function watchVotes(upButton, downButton) {
